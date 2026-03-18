@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kisah Hidupku</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;600&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .title-font {
+            font-family: 'Playfair Display', serif;
+        }
+        .card {
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .card:hover {
+            transform: scale(1.06) translateY(-12px);
+            box-shadow: 0 25px 50px -12px rgb(234 179 8 / 0.3);
+        }
+        .modal {
+            animation: modalPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes modalPop {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-amber-100 min-h-screen">
+    <!-- Navbar -->
+    <nav class="bg-zinc-900 border-b border-amber-900/50 sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-6 py-5 flex justify-between items-center">
+            <h1 class="title-font text-3xl font-bold text-amber-300">Kisah Hidupku</h1>
+            <button onclick="showAddModal()" 
+                    class="bg-amber-500 hover:bg-amber-600 text-zinc-950 font-semibold px-6 py-3 rounded-2xl flex items-center gap-2 transition-all shadow-lg">
+                <i class="fas fa-plus"></i> Tambah Cerita
+            </button>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <header class="bg-gradient-to-br from-zinc-900 to-zinc-950 py-16 text-center">
+        <div class="max-w-3xl mx-auto px-6">
+            <h2 class="title-font text-5xl md:text-6xl font-bold mb-4 text-amber-100">Cerita Hidupku</h2>
+            <p class="text-amber-300/80 text-lg">Setiap kotak adalah satu bab. Sentuh untuk membaca, tambah kenangan kapan saja.</p>
+        </div>
+    </header>
+
+    <!-- Grid Cards -->
+    <div class="max-w-6xl mx-auto px-6 py-12">
+        <div id="stories-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+    </div>
+
+    <!-- Floating Export -->
+    <button onclick="exportData()" 
+            class="fixed bottom-8 right-8 bg-zinc-800 hover:bg-zinc-700 text-amber-300 px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2 transition-all z-50">
+        <i class="fas fa-download"></i> Export JSON
+    </button>
+
+    <!-- Modal Detail -->
+    <div id="detail-modal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
+        <div class="modal bg-zinc-900 rounded-3xl max-w-3xl w-full overflow-hidden">
+            <div id="modal-image" class="h-80 bg-cover bg-center"></div>
+            <div class="p-8">
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <h3 id="modal-title" class="title-font text-3xl font-bold text-amber-100"></h3>
+                        <p id="modal-date" class="text-amber-400 text-sm mt-1"></p>
+                    </div>
+                    <button onclick="closeDetailModal()" class="text-amber-300 hover:text-white text-3xl">✕</button>
+                </div>
+                <div id="modal-text" class="prose prose-invert text-amber-200 leading-relaxed text-lg"></div>
+            </div>
+            <div class="p-6 border-t border-amber-900 flex gap-3 justify-end">
+                <button onclick="editCurrentStory()" class="px-6 py-3 text-amber-300 hover:bg-amber-900 rounded-2xl">Edit</button>
+                <button onclick="deleteCurrentStory()" class="px-6 py-3 text-red-400 hover:bg-red-950 rounded-2xl">Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Form Tambah/Edit -->
+    <div id="form-modal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
+        <div class="modal bg-zinc-900 rounded-3xl max-w-xl w-full p-8">
+            <h3 class="title-font text-2xl font-bold mb-8" id="form-title">Tambah Cerita Baru</h3>
+            <form id="story-form" onsubmit="saveStory(event)">
+                <input type="hidden" id="story-id">
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-amber-400 text-sm mb-2">Judul Cerita</label>
+                        <input id="title" type="text" required class="w-full bg-zinc-800 border border-amber-900 rounded-2xl px-5 py-4 text-lg focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-amber-400 text-sm mb-2">Tanggal</label>
+                            <input id="date" type="date" required class="w-full bg-zinc-800 border border-amber-900 rounded-2xl px-5 py-4 focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-amber-400 text-sm mb-2">URL Foto</label>
+                            <input id="image" type="url" placeholder="https://raw.githubusercontent.com/.../foto.jpg" class="w-full bg-zinc-800 border border-amber-900 rounded-2xl px-5 py-4 focus:outline-none focus:border-amber-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-amber-400 text-sm mb-2">Excerpt (ringkasan pendek)</label>
+                        <input id="excerpt" type="text" class="w-full bg-zinc-800 border border-amber-900 rounded-2xl px-5 py-4 focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-amber-400 text-sm mb-2">Isi Cerita Lengkap</label>
+                        <textarea id="fulltext" rows="8" required class="w-full bg-zinc-800 border border-amber-900 rounded-2xl px-5 py-4 focus:outline-none focus:border-amber-500"></textarea>
+                    </div>
+                </div>
+                <div class="flex gap-4 mt-10">
+                    <button type="button" onclick="closeFormModal()" class="flex-1 py-4 border border-amber-900 rounded-2xl hover:bg-zinc-800">Batal</button>
+                    <button type="submit" class="flex-1 bg-amber-500 hover:bg-amber-600 text-zinc-950 font-semibold py-4 rounded-2xl">Simpan Cerita</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Tailwind script run
+        tailwind.config = { content: [], theme: { extend: {} } };
+
+        // Data default (ganti sesuai keinginanmu)
+        let stories = JSON.parse(localStorage.getItem('myLifeStories')) || [
+            {
+                id: 1,
+                title: "Pertemuan Pertama dengan Cinta",
+                date: "2015-08-12",
+                excerpt: "Hari itu hujan deras, tapi hatiku cerah...",
+                fullText: "Cerita lengkap di sini... kamu bisa tulis sepanjang yang kamu mau. Foto dan detail akan muncul cantik.",
+                image: "https://picsum.photos/id/1015/800/600"
+            },
+            {
+                id: 2,
+                title: "Perjalanan ke Gunung",
+                date: "2022-05-20",
+                excerpt: "Puncak yang indah mengajarkan banyak hal tentang hidup...",
+                fullText: "Isi cerita lengkapmu di sini. Bisa sangat panjang, modal akan scroll dengan indah.",
+                image: "https://picsum.photos/id/1016/800/600"
+            }
+        ];
+
+        let currentEditId = null;
+
+        function renderStories() {
+            const grid = document.getElementById('stories-grid');
+            grid.innerHTML = '';
+            
+            stories.forEach(story => {
+                const card = document.createElement('div');
+                card.className = `card bg-zinc-900 rounded-3xl overflow-hidden cursor-pointer border border-amber-900/30`;
+                card.innerHTML = `
+                    <div class="h-64 bg-cover bg-center" style="background-image: url('${story.image}')"></div>
+                    <div class="p-6">
+                        <p class="text-amber-400 text-xs">${story.date}</p>
+                        <h3 class="title-font text-2xl font-bold mt-2 mb-3 text-amber-100">${story.title}</h3>
+                        <p class="text-amber-200/80 line-clamp-3">${story.excerpt}</p>
+                    </div>
+                `;
+                card.onclick = () => showDetail(story);
+                grid.appendChild(card);
+            });
+        }
+
+        function showDetail(story) {
+            document.getElementById('modal-image').style.backgroundImage = `url('${story.image}')`;
+            document.getElementById('modal-title').textContent = story.title;
+            document.getElementById('modal-date').textContent = story.date;
+            document.getElementById('modal-text').innerHTML = `<p>${story.fullText.replace(/\n/g, '</p><p>')}</p>`;
+            document.getElementById('detail-modal').classList.remove('hidden');
+            window.currentStory = story;
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detail-modal').classList.add('hidden');
+        }
+
+        function showAddModal() {
+            currentEditId = null;
+            document.getElementById('form-title').textContent = "Tambah Cerita Baru";
+            document.getElementById('story-form').reset();
+            document.getElementById('story-id').value = '';
+            document.getElementById('form-modal').classList.remove('hidden');
+        }
+
+        function editCurrentStory() {
+            closeDetailModal();
+            const story = window.currentStory;
+            currentEditId = story.id;
+            document.getElementById('form-title').textContent = "Edit Cerita";
+            document.getElementById('story-id').value = story.id;
+            document.getElementById('title').value = story.title;
+            document.getElementById('date').value = story.date;
+            document.getElementById('image').value = story.image;
+            document.getElementById('excerpt').value = story.excerpt;
+            document.getElementById('fulltext').value = story.fullText;
+            document.getElementById('form-modal').classList.remove('hidden');
+        }
+
+        function closeFormModal() {
+            document.getElementById('form-modal').classList.add('hidden');
+        }
+
+        function saveStory(e) {
+            e.preventDefault();
+            
+            const newStory = {
+                id: currentEditId || Date.now(),
+                title: document.getElementById('title').value,
+                date: document.getElementById('date').value,
+                excerpt: document.getElementById('excerpt').value || document.getElementById('fulltext').value.substring(0, 120) + "...",
+                fullText: document.getElementById('fulltext').value,
+                image: document.getElementById('image').value || "https://picsum.photos/id/1015/800/600"
+            };
+
+            if (currentEditId) {
+                const index = stories.findIndex(s => s.id === currentEditId);
+                stories[index] = newStory;
+            } else {
+                stories.unshift(newStory);
+            }
+
+            localStorage.setItem('myLifeStories', JSON.stringify(stories));
+            renderStories();
+            closeFormModal();
+        }
+
+        function deleteCurrentStory() {
+            if (confirm('Yakin hapus cerita ini?')) {
+                stories = stories.filter(s => s.id !== window.currentStory.id);
+                localStorage.setItem('myLifeStories', JSON.stringify(stories));
+                renderStories();
+                closeDetailModal();
+            }
+        }
+
+        function exportData() {
+            const dataStr = JSON.stringify(stories, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+            const exportFileDefaultName = 'kisah-hidupku.json';
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+            
+            alert('JSON sudah di-download! Kamu bisa copy isinya lalu ganti di kode untuk versi permanen di GitHub.');
+        }
+
+        // Load pertama kali
+        window.onload = () => {
+            renderStories();
+        };
+    </script>
+</body>
+</html>
